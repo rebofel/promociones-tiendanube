@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Panel Promos Xinu (2×, más barato -X%)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root { --brand:#0b5137; --muted:#6b7280; --border:#e5e7eb; --bg:#f7f7f8; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, sans-serif; margin:0; background:var(--bg); }
+    header { background:var(--brand); color:#fff; padding:16px 24px; }
+    h1 { margin:0; font-size:18px; }
+    main { padding: 20px 24px; max-width: 1080px; margin: 0 auto; }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:10px; padding:16px; }
+    label { display:block; font-weight:600; margin:10px 0 4px; }
+    input, select { width:100%; padding:8px; border:1px solid #d1d5db; border-radius:8px; }
+    .row { display:flex; gap:10px; align-items:center; }
+    .row > * { flex:1; }
+    .btn { padding:10px 14px; border-radius:8px; border:1px solid var(--brand); background:var(--brand); color:#fff; cursor:pointer; }
+    .btn.secondary { border-color:#ccc; background:#fff; color:#333; }
+    .muted { color:var(--muted); font-size:13px; }
+    .ok { color:#0a7d57; }
+    .err { color:#b00020; white-space:pre-wrap; }
+    ul.list { list-style:none; padding:0; margin:8px 0; max-height:220px; overflow:auto; border:1px solid #eee; border-radius:8px; }
+    ul.list li { display:flex; align-items:center; gap:8px; padding:8px 10px; border-top:1px solid #f3f4f6; }
+    ul.list li:first-child { border-top:none; }
+    .inline { display:inline-flex; gap:8px; align-items:center; }
+    .badge { font-size:12px; background:#eef2ff; color:#334155; padding:2px 8px; border-radius:999px; }
+    /* overlay login */
+    #overlay{position:fixed; inset:0; background:rgba(249,250,251,.98); display:none; align-items:center; justify-content:center; z-index:9999;}
+    #lock{width:400px;}
+  </style>
+</head>
+<body>
+  <header><h1>Panel de Promos (2×, más barato -X%)</h1></header>
+
+  <!-- Login overlay -->
+  <div id="overlay">
+    <div id="lock" class="card">
+      <h2>Ingresar</h2>
+      <label>Clave admin</label>
+      <input id="keyInput" type="password" placeholder="ADMIN_SECRET" />
+      <div class="row">
+        <button class="btn" id="unlockBtn">Entrar</button>
+        <button class="btn secondary" id="useQueryBtn">Usar ?key= de la URL</button>
+      </div>
+      <div id="lockMsg" class="muted" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <main>
+    <div class="grid">
+      <div class="card">
+        <h2>Nueva/Editar Promo</h2>
+        <div class="row">
+          <div>
+            <label>Nombre</label>
+            <input id="name" placeholder="2x ARABES 50%" />
+          </div>
+          <div>
+            <label>Activa</label>
+            <select id="active"><option value="true">Sí</option><option value="false">No</option></select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>% descuento (sobre el más barato)</label>
+            <input id="percent" type="number" value="50" min="1" max="100" />
+          </div>
+          <div>
+            <label>Mínimo por par</label>
+            <input id="minQty" type="number" value="2" min="2" />
+          </div>
+          <div>
+            <label>Aplicar por cada par</label>
+            <select id="applyPerPair"><option value="true">Sí</option><option value="false" selected>No (una vez)</option></select>
+          </div>
+        </div>
+
+        <label>Ámbito (target)</label>
+        <select id="targetType">
+          <option value="products">Productos (IDs seleccionados)</option>
+          <option value="categories">Categorías</option>
+          <option value="brand">Marca</option>
+        </select>
+
+        <label>Valores</label>
+        <input id="targetValues" placeholder="Se completa con el selector de abajo" />
+
+        <!-- Selector inteligente -->
+        <div id="picker" class="card" style="margin-top:12px; background:#fbfbfb;">
+          <div id="picker-products" style="display:none;">
+            <div class="row">
+              <input id="prodSearch" placeholder="Buscar por nombre..." />
+              <button class="btn secondary" id="btnProdSearch">Buscar</button>
+            </div>
+            <ul id="prodResults" class="list"></ul>
+            <div class="inline">
+              <button class="btn secondary" id="prodPrev">Anterior</button>
+              <span id="prodInfo" class="muted"></span>
+              <button class="btn secondary" id="prodNext">Siguiente</button>
+              <button class="btn" id="prodAdd">Agregar seleccionados</button>
+            </div>
+          </div>
+
+          <div id="picker-categories" style="display:none;">
+            <div class="inline">
+              <button class="btn secondary" id="btnLoadCats">Cargar categorías</button>
+              <span class="muted">Seleccioná una o varias y agregalas a “Valores”.</span>
+            </div>
+            <ul id="catResults" class="list"></ul>
+            <div class="inline">
+              <button class="btn" id="catAdd">Agregar seleccionados</button>
+            </div>
+          </div>
+
+          <div id="picker-brand" style="display:none;">
+            <div class="inline">
+              <button class="btn secondary" id="btnLoadBrands">Cargar marcas</button>
+              <span class="muted">Elegí una marca (target = 1 valor).</span>
+            </div>
+            <ul id="brandResults" class="list"></ul>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <div>
+            <label>Texto visible (es-ar)</label>
+            <input id="textES" placeholder="Promo 2x: el más barato -50%" />
+          </div>
+          <div>
+            <label>Texto visible (en)</label>
+            <input id="textEN" placeholder="Buy 2: cheapest -50%" />
+          </div>
+          <div>
+            <label>Texto visible (pt-br)</label>
+            <input id="textPT" placeholder="Leve 2: o mais barato -50%" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Prioridad</label>
+            <input id="priority" type="number" value="0" />
+            <div class="muted">Más chico = primero (útil con varias promos)</div>
+          </div>
+          <div>
+            <label>Promotion ID (Tiendanube)</label>
+            <input id="promotionId" />
+            <div class="muted">Usá el botón de abajo para crearlo si no lo tenés</div>
+          </div>
+        </div>
+
+        <div class="row">
+          <button class="btn" id="saveBtn">Guardar</button>
+          <button class="btn secondary" id="clearBtn">Limpiar</button>
+        </div>
+
+        <hr/>
+<h3>Acciones Tiendanube</h3>
+<div class="row">
+  <button class="btn secondary" id="btnCreatePromoTN">Crear promoción en Tiendanube</button>
+  <button class="btn secondary" id="btnRegisterCallback">Registrar/Actualizar callback</button>
+</div>
+
+<h3 style="margin-top:12px;">Herramientas</h3>
+<div class="row">
+  <button class="btn secondary" id="btnReindex">Actualizar índice (marcas/categorías)</button>
+  <button class="btn secondary" id="btnViewLast">Ver último callback</button>
+</div>
+<div id="msg" class="muted" style="margin-top:8px;"></div>
+
+
+      <div class="card">
+        <h2>Promos existentes</h2>
+        <div id="list"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/admin.js"></script>
+</body>
+</html>
