@@ -1,0 +1,31 @@
+/* public/badges.css */
+.xinu-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 700;
+  color: #fff;
+  background: #0a7f3f; /* verde */
+  box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  pointer-events: none;
+}
+
+.xinu-badge--2x1 {
+  background: #0070f3; /* azul */
+}
+
+.xinu-badge--second {
+  background: #0a7f3f; /* verde */
+}
+
+/* Posición en product page (más grande) */
+.xinu-badge--pdp {
+  position: static;
+  margin: 8px 0;
+}
